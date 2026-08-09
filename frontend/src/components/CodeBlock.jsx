@@ -93,6 +93,8 @@ export default function CodeBlock({ code, language = "shell", readOnly = true, o
     }).catch(() => {});
   };
 
+  const clear = () => onChange && onChange("");
+
   const download = async () => {
     const ext      = { bash: "sh", shell: "sh", powershell: "ps1", python: "py", javascript: "js" }[language] || "txt";
     const filename = `script.${ext}`;
@@ -142,6 +144,11 @@ export default function CodeBlock({ code, language = "shell", readOnly = true, o
           </button>
         )}
         <button className="btn btn-secondary btn-icon" onClick={download}>⬇ Save</button>
+        {!readOnly && (
+          <button className="btn btn-danger btn-icon" onClick={clear} disabled={!code}>
+            ✕ Clear
+          </button>
+        )}
       </div>
     </div>
   );

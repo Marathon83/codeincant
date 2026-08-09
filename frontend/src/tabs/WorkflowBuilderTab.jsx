@@ -61,7 +61,10 @@ export default function WorkflowBuilderTab({ isActive = false }) {
         <OsProfileSelector value={osProfile} onChange={setOsProfile} />
 
         <div className="form-row">
-          <label>Describe your workflow</label>
+          <div className="form-row-label">
+            <label>Describe your workflow</label>
+            <button className="clear-link" onClick={() => setDescription("")} disabled={!description}>✕ Clear</button>
+          </div>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

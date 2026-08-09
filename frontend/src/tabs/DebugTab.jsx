@@ -115,7 +115,10 @@ export default function DebugTab({ isActive = false }) {
         </div>
 
         <div className="form-row">
-          <label>Error output (optional)</label>
+          <div className="form-row-label">
+            <label>Error output (optional)</label>
+            <button className="clear-link" onClick={() => setErrorText("")} disabled={!errorText}>✕ Clear</button>
+          </div>
           <textarea
             rows={4}
             value={errorText}

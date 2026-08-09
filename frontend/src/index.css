@@ -327,6 +327,34 @@ select option {
   margin-bottom: 14px;
 }
 
+.form-row-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clear-link {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 0;
+  text-transform: uppercase;
+  transition: color 0.15s;
+}
+
+.clear-link:hover:not(:disabled) {
+  color: var(--red);
+}
+
+.clear-link:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
 .form-inline {
   display: flex;
   gap: 12px;

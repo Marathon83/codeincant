@@ -108,7 +108,10 @@ export default function GenerateTab({ isActive = false }) {
         </div>
 
         <div className="form-row">
-          <label>Describe what you want</label>
+          <div className="form-row-label">
+            <label>Describe what you want</label>
+            <button className="clear-link" onClick={() => setPrompt("")} disabled={!prompt}>✕ Clear</button>
+          </div>
           <textarea
             rows={5}
             value={prompt}

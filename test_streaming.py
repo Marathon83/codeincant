@@ -1,6 +1,6 @@
 import subprocess, time, os, sys, urllib.request
 
-BACKEND_VENV = "/home/marathon15/scriptforge-ai/backend/venv/bin/activate"
+BACKEND_VENV = "/home/marathon15/codeincant/backend/venv/bin/activate"
 PLAYWRIGHT_SITE = "/home/marathon15/venv/lib/python3.13/site-packages"
 
 def wait_for(url, label, timeout=30):
@@ -17,13 +17,13 @@ def wait_for(url, label, timeout=30):
 
 # Start backend
 backend = subprocess.Popen(
-    ["bash", "-c", f"source {BACKEND_VENV} && cd /home/marathon15/scriptforge-ai/backend && python -m uvicorn app:app --port 8000 --host 0.0.0.0"],
+    ["bash", "-c", f"source {BACKEND_VENV} && cd /home/marathon15/codeincant/backend && python -m uvicorn app:app --port 8000 --host 0.0.0.0"],
     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
 )
 
 # Start frontend
 frontend = subprocess.Popen(
-    ["bash", "-c", "cd /home/marathon15/scriptforge-ai/frontend && npm run dev -- --port 5173 --host"],
+    ["bash", "-c", "cd /home/marathon15/codeincant/frontend && npm run dev -- --port 5173 --host"],
     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
 )
 
@@ -71,13 +71,13 @@ async def main():
         except Exception as e:
             print(f"FAIL: CheatSheets result timed out: {e}", flush=True)
 
-        await page.screenshot(path="/home/marathon15/scriptforge-ai/test_cheatsheets.png")
+        await page.screenshot(path="/home/marathon15/codeincant/test_cheatsheets.png")
         print("Screenshot: test_cheatsheets.png", flush=True)
 
         # --- Tutor tab ---
         await page.click('text=AI Tutor')
         await page.wait_for_timeout(800)
-        await page.screenshot(path="/home/marathon15/scriptforge-ai/test_tutor_tab.png")
+        await page.screenshot(path="/home/marathon15/codeincant/test_tutor_tab.png")
         print("On Tutor tab (screenshot saved)", flush=True)
 
         editor = page.locator('textarea').first
@@ -100,7 +100,7 @@ async def main():
         except Exception as e:
             print(f"FAIL: Tutor result timed out: {e}", flush=True)
 
-        await page.screenshot(path="/home/marathon15/scriptforge-ai/test_tutor_new.png")
+        await page.screenshot(path="/home/marathon15/codeincant/test_tutor_new.png")
         print("Screenshot: test_tutor_new.png", flush=True)
 
         # --- Simulate tab ---
@@ -128,7 +128,7 @@ async def main():
         except Exception as e:
             print(f"FAIL: Simulate result timed out: {e}", flush=True)
 
-        await page.screenshot(path="/home/marathon15/scriptforge-ai/test_simulate.png")
+        await page.screenshot(path="/home/marathon15/codeincant/test_simulate.png")
         print("Screenshot: test_simulate.png", flush=True)
 
         # --- Sandbox tab ---
@@ -151,7 +151,7 @@ async def main():
         except Exception as e:
             print(f"FAIL: Sandbox result timed out: {e}", flush=True)
 
-        await page.screenshot(path="/home/marathon15/scriptforge-ai/test_sandbox_new.png")
+        await page.screenshot(path="/home/marathon15/codeincant/test_sandbox_new.png")
         print("Screenshot: test_sandbox_new.png", flush=True)
 
         await browser.close()

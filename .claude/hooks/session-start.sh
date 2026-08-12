@@ -6,7 +6,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
 fi
 
-echo "=== ScriptForge AI: installing dependencies ==="
+echo "=== CodeIncant: installing dependencies ==="
 
 echo "[1/2] Python backend deps..."
 pip install -q -r "${CLAUDE_PROJECT_DIR}/backend/requirements.txt"

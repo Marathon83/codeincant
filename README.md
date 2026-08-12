@@ -1,10 +1,10 @@
-# ScriptForge AI
+# CodeIncant
 
 AI-powered script generation, debugging, analysis, and sandboxed execution — built with FastAPI and React.
 
-> **BYOK** — ScriptForge uses your own Anthropic API key, stored only in your browser. Nothing is logged or stored on the server.
+> **BYOK** — CodeIncant uses your own Anthropic API key, stored only in your browser. Nothing is logged or stored on the server.
 
-![ScriptForge AI](frontend/src/assets/hero.png)
+![CodeIncant](frontend/src/assets/hero.png)
 
 ## Features
 
@@ -51,8 +51,8 @@ AI-powered script generation, debugging, analysis, and sandboxed execution — b
 ### 1 — Clone the repo
 
 ```bash
-git clone https://github.com/Marathon83/scriptforge-ai.git
-cd scriptforge-ai
+git clone https://github.com/Marathon83/codeincant.git
+cd codeincant
 ```
 
 ---

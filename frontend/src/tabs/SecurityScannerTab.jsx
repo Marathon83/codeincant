@@ -39,9 +39,11 @@ export default function SecurityScannerTab({ isActive = false }) {
   const incoming = inbox["security"];
   useEffect(() => {
     if (!incoming) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (incoming.code)     setCode(incoming.code);
     if (incoming.language) setLanguage(incoming.language);
     consume("security");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming]);
 
   const scan = async () => {
@@ -67,7 +69,7 @@ export default function SecurityScannerTab({ isActive = false }) {
     setLoading(false);
   };
 
-  runRef.current = scan;
+  useEffect(() => { runRef.current = scan; });
   useEffect(() => {
     if (!isActive) return;
     const h = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runRef.current(); } };

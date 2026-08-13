@@ -135,6 +135,30 @@ def parse_json(raw: str, fallback: dict) -> dict:
     except Exception:
         return fallback
 
+def _clean_raw_code(raw: str) -> str:
+    """Best-effort code recovery when the model's JSON response couldn't be parsed at all.
+    Strips markdown fences, salvages a code field from truncated/malformed JSON, and
+    un-escapes leftover \\n/\\t/\\"/\\\\ so literal escape sequences never reach the client."""
+    text = raw.strip()
+    if text.startswith("```"):
+        text = "\n".join(text.split("\n")[1:])
+    if text.endswith("```"):
+        text = "\n".join(text.split("\n")[:-1])
+    text = text.strip()
+
+    m = re.search(r'"(?:improved_code|fixed_code|script|converted_code)"\s*:\s*"(.*)', text, re.DOTALL)
+    if m:
+        text = re.split(r'(?<!\\)"\s*,\s*"\w+"\s*:', m.group(1))[0]
+        text = re.sub(r'(?<!\\)"\s*\}\s*$', "", text)
+
+    if "\\n" in text and "\n" not in text:
+        text = (text.replace("\\r\\n", "\n")
+                     .replace("\\n", "\n")
+                     .replace("\\t", "\t")
+                     .replace('\\"', '"')
+                     .replace("\\\\", "\\"))
+    return text.strip()
+
 # ── Request models ─────────────────────────────────────────────────────────────
 class GenerateReq(BaseModel):
     prompt: str
@@ -459,7 +483,7 @@ The improved_code field must contain the raw script text (use \\n for newlines i
                 async for text in stream.text_stream:
                     accumulated += text
                     yield f"data: {json.dumps({'text': text})}\n\n"
-            result = parse_json(accumulated, {"improved_code": accumulated, "changes_made": []})
+            result = parse_json(accumulated, {"improved_code": _clean_raw_code(accumulated), "changes_made": []})
             ic = result.get("improved_code", "")
             if isinstance(ic, str) and ic.strip().startswith("```"):
                 inner = parse_json(ic, {})
@@ -467,6 +491,8 @@ The improved_code field must contain the raw script text (use \\n for newlines i
                     result["improved_code"] = inner["improved_code"]
                     if not result.get("changes_made") and inner.get("changes_made"):
                         result["changes_made"] = inner["changes_made"]
+                else:
+                    result["improved_code"] = _clean_raw_code(ic)
             yield f"data: {json.dumps({'done': True, 'result': result})}\n\n"
         except anthropic.AuthenticationError:
             yield f"data: {json.dumps({'error': 'Invalid API key. Check your key in ⚙ Settings.'})}\n\n"

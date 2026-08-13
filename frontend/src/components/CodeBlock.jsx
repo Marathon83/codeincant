@@ -78,7 +78,7 @@ export default function CodeBlock({ code, language = "shell", readOnly = true, o
   };
 
   const copy = () => {
-    writeClipboard(code || "").then(() => {
+    writeClipboard(unescape(code || "")).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     }).catch(() => {});

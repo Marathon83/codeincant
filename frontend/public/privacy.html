@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy — CodeIncant</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #141414;
+    --text: #e8e8e8;
+    --muted: #9a9a9a;
+    --accent: #ff2020;
+    --border: #2a0000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1 {
+    color: var(--accent);
+    font-size: 1.8rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 4px;
+  }
+  .updated {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 40px;
+  }
+  h2 {
+    color: var(--text);
+    font-size: 1.15rem;
+    margin-top: 40px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  p, li { color: var(--text); }
+  ul { padding-left: 1.3em; }
+  li { margin-bottom: 10px; }
+  strong { color: var(--accent); }
+  a { color: var(--accent); }
+  .summary {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  code {
+    background: var(--panel);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Privacy Policy</h1>
+<p class="updated">Last updated: August 13, 2026</p>
+
+<div class="summary">
+  <strong>In short:</strong> CodeIncant does not run user accounts, does not use ads or analytics,
+  and does not store your API key, code, or prompts on its servers. Your Anthropic API key stays
+  in your browser and is sent directly with each request. Code you submit is sent straight to
+  Anthropic's API to generate a response and is not saved by CodeIncant afterward.
+</div>
+
+<h2>What CodeIncant Is</h2>
+<p>
+  CodeIncant ("the app", "we", "our") is a bring-your-own-key (BYOK) tool for generating,
+  debugging, analyzing, and running scripts using Anthropic's Claude models. It is available as
+  a web app at <a href="https://codeincant.dev">codeincant.dev</a> and as Android/iOS apps built
+  on the same web code.
+</p>
+
+<h2>Information We Do Not Collect</h2>
+<p>CodeIncant has no user accounts, no database, and no analytics or advertising SDKs. We do not
+  collect names, emails, contact lists, or device identifiers, and we do not track you across
+  apps or websites.</p>
+
+<h2>Your Anthropic API Key</h2>
+<ul>
+  <li>Your API key is stored only in your browser's or app's local storage, on your own device.</li>
+  <li>It is sent to CodeIncant's backend with each AI request, used only to call Anthropic's API
+    on your behalf, and is never written to a database or log file.</li>
+  <li>You can clear it at any time from the Settings panel in the app.</li>
+</ul>
+
+<h2>Code, Prompts, and Scripts You Submit</h2>
+<ul>
+  <li>When you use a generation, debugging, analysis, or similar AI feature, the text you enter
+    is sent — together with your own API key — directly to Anthropic's API to produce a
+    response, which is streamed back to you.</li>
+  <li>CodeIncant's backend does not store this content. There is no database; requests are
+    processed in memory only for the duration of the request.</li>
+  <li>Because the request is made using your own Anthropic account, your use of these features is
+    also subject to <a href="https://www.anthropic.com/legal/privacy">Anthropic's Privacy
+    Policy</a> and terms.</li>
+</ul>
+
+<h2>Voice Input</h2>
+<p>
+  The microphone (🎤) feature uses your browser's or operating system's built-in speech
+  recognition (for example, the Web Speech API). Audio is processed by your browser/OS vendor
+  according to their own privacy practices — CodeIncant's servers never receive or store audio,
+  and only the transcribed text is used, exactly as if you had typed it.
+</p>
+
+<h2>Sandbox Code Execution</h2>
+<p>
+  The Sandbox tab runs code you provide inside an isolated, network-disabled container on our
+  server for the duration of a single run. We log only run metadata — the language used, exit
+  status, and how long it took — never the code itself or its output. Run history shown in the
+  app is kept only in your browser session and is lost on refresh.
+</p>
+
+<h2>Server Logs</h2>
+<p>
+  Like most web servers, ours automatically records basic request metadata (IP address, HTTP
+  method, request path, status code, and response time) for operating and debugging the service.
+  These logs rotate automatically and are capped in size; they are not linked to any account or
+  profile, since none exists.
+</p>
+
+<h2>Local Storage on Your Device</h2>
+<p>
+  Besides your API key, CodeIncant stores a small number of preferences locally on your device
+  (such as your chosen save folder). This data never leaves your device.
+</p>
+
+<h2>Children's Privacy</h2>
+<p>
+  CodeIncant is a developer tool and is not directed at children under 13. We do not knowingly
+  collect information from children.
+</p>
+
+<h2>Security</h2>
+<p>
+  All traffic between the app and our backend is encrypted with HTTPS. Sandbox executions run in
+  containers with no network access and limited memory, isolated from the host system and from
+  each other.
+</p>
+
+<h2>Changes to This Policy</h2>
+<p>
+  If this policy changes, the "Last updated" date above will change accordingly. Continued use of
+  CodeIncant after an update constitutes acceptance of the revised policy.
+</p>
+
+<h2>Contact</h2>
+<p>
+  Questions about this policy can be sent to
+  <a href="mailto:rlink18@gmail.com">rlink18@gmail.com</a>.
+</p>
+
+<footer>CodeIncant · codeincant.dev</footer>
+
+</body>
+</html>

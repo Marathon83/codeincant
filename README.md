@@ -125,6 +125,15 @@ docker pull ruby:3-alpine
 
 See [`deploy/setup.sh`](deploy/setup.sh) for a one-command setup on Oracle Cloud Free Tier (Ubuntu 22.04). It installs nginx, Docker, Python, clones the repo, pulls sandbox images, opens ports 80/443, and installs a systemd service.
 
+To ship changes afterwards, commit and push to `main`, then run from your dev machine:
+
+```bash
+bash deploy/deploy.sh              # backend, Python deps, sandbox images, nginx, systemd
+bash deploy/deploy.sh --frontend   # same, plus build and upload the frontend
+```
+
+The repo is the source of truth for the server: `deploy/nginx.conf`, `deploy/scriptforge.service` and `deploy/sandbox-images.txt` are installed on every deploy (nginx changes are tested with `nginx -t` and rolled back if invalid). Edit those files here rather than on the server — direct server edits get overwritten.
+
 ## OS profiles
 
 The Generate, Debug, Improve, and Cheat Sheets tabs let you target a specific OS:

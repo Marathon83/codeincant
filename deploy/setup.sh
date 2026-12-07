@@ -49,11 +49,9 @@ python3.11 -m venv "${APP_DIR}/venv"
 chown -R scriptforge:scriptforge "${APP_DIR}"
 
 echo "=== [6/8] Pre-pull sandbox Docker images ==="
-docker pull bash:5
-docker pull alpine:latest
-docker pull python:3.12-alpine
-docker pull node:20-alpine
-docker pull ruby:3-alpine
+grep -vE '^\s*(#|$)' "${APP_DIR}/deploy/sandbox-images.txt" | while read -r image; do
+    docker pull "$image"
+done
 echo "Images pulled."
 
 echo "=== [7/8] Open firewall ports (Oracle Cloud Ubuntu blocks 80/443 by default) ==="

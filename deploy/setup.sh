@@ -18,32 +18,38 @@ set -euo pipefail
 APP_DIR="/opt/scriptforge"
 REPO="https://github.com/Marathon83/codeincant.git"
 
-echo "=== [1/7] System update ==="
+echo "=== [1/8] System update ==="
 apt-get update -q && apt-get upgrade -y -q
 
-echo "=== [2/7] Install system packages ==="
+echo "=== [2/8] Install system packages ==="
 apt-get install -y -q git nginx certbot python3-certbot-nginx python3.11 python3.11-venv python3-pip
 
-echo "=== [3/7] Install Docker ==="
+echo "=== [3/8] Install Docker ==="
 if ! command -v docker &>/dev/null; then
     curl -fsSL https://get.docker.com | sh
 fi
 
-echo "=== [4/7] Create app user and directories ==="
+echo "=== [4/8] Create app user ==="
 id -u scriptforge &>/dev/null || useradd -r -s /usr/sbin/nologin scriptforge
 usermod -aG docker scriptforge
-mkdir -p "${APP_DIR}"/{backend,frontend,deploy}
-chown -R scriptforge:scriptforge "${APP_DIR}"
 
-echo "=== [5/7] Clone repo and install Python deps ==="
+echo "=== [5/8] Clone repo and install Python deps ==="
+# Clone BEFORE creating any subdirectories: git refuses to clone into a
+# non-empty directory, which used to abort this script on a fresh server.
 if [ ! -d "${APP_DIR}/.git" ]; then
+    if [ -d "${APP_DIR}" ] && [ -n "$(ls -A "${APP_DIR}")" ]; then
+        echo "ERROR: ${APP_DIR} exists, is not empty, and is not a git checkout." >&2
+        exit 1
+    fi
     git clone "${REPO}" "${APP_DIR}" --depth 1
 fi
+mkdir -p "${APP_DIR}/frontend/dist"
 python3.11 -m venv "${APP_DIR}/venv"
 "${APP_DIR}/venv/bin/pip" install -q -r "${APP_DIR}/backend/requirements.txt"
-chown -R scriptforge:scriptforge "${APP_DIR}/venv"
+chown -R scriptforge:scriptforge "${APP_DIR}"
 
-echo "=== [6/7] Pre-pull sandbox Docker images ==="
+echo "=== [6/8] Pre-pull sandbox Docker images ==="
+docker pull bash:5
 docker pull alpine:latest
 docker pull python:3.12-alpine
 docker pull node:20-alpine

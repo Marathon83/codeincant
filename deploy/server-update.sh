@@ -66,7 +66,7 @@ fi
 step "Restart backend"
 systemctl restart scriptforge
 for i in $(seq 1 20); do
-    if curl -fsS -o /dev/null "$HEALTH_URL"; then
+    if curl -fs -o /dev/null "$HEALTH_URL"; then
         echo "healthy after ${i}s"
         break
     fi

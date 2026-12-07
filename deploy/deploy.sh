@@ -64,14 +64,20 @@ if [ "$do_backend" -eq 1 ]; then
 fi
 
 if [ "$do_frontend" -eq 1 ]; then
-    if ! command -v npm >/dev/null; then
-        echo "npm is not installed — can't build the frontend. Install Node.js and retry." >&2
-        exit 1
-    fi
     step "Building frontend"
     cd "$REPO_ROOT/frontend"
-    [ -d node_modules ] || npm ci
-    VITE_API_URL="$SITE_URL" npm run build
+    if command -v npm >/dev/null; then
+        [ -d node_modules ] || npm ci
+        VITE_API_URL="$SITE_URL" npm run build
+    elif command -v docker >/dev/null; then
+        # No local Node: build in a throwaway container, owned by you, not root.
+        docker run --rm -v "$PWD":/app -w /app --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e VITE_API_URL="$SITE_URL" node:20-alpine \
+            sh -c '[ -d node_modules ] || npm ci; npm run build'
+    else
+        echo "Neither npm nor docker is installed — can't build the frontend." >&2
+        exit 1
+    fi
 
     step "Uploading frontend"
     # Trailing slash copies the contents of dist/, not the folder itself.

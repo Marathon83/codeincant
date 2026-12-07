@@ -35,6 +35,14 @@ grep -vE '^\s*(#|$)' "${DEPLOY_DIR}/sandbox-images.txt" | while read -r image; d
     docker pull -q "$image"
 done
 
+# Sandbox images we build ourselves (e.g. zsh): deploy/sandbox/<name>.Dockerfile → codeincant-<name>:latest
+for df in "${DEPLOY_DIR}/sandbox/"*.Dockerfile; do
+    [ -e "$df" ] || continue
+    name="$(basename "$df" .Dockerfile)"
+    docker build -q -t "codeincant-${name}:latest" -f "$df" "${DEPLOY_DIR}/sandbox" >/dev/null
+    echo "built codeincant-${name}:latest"
+done
+
 step "systemd unit"
 if cmp -s "${DEPLOY_DIR}/scriptforge.service" "$UNIT_FILE"; then
     echo "unchanged"

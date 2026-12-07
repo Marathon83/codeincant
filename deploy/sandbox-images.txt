@@ -1,5 +1,6 @@
 # Docker images the code sandbox runs. Keep in sync with the image map in
 # backend/app.py. Read by setup.sh (fresh server) and server-update.sh (deploys).
+# Images with no official build (zsh) are built from deploy/sandbox/*.Dockerfile.
 bash:5
 alpine:latest
 python:3.12-alpine

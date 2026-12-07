@@ -6,7 +6,7 @@ import CodeBlock from "../components/CodeBlock";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "powershell", "python", "javascript", "ruby", "go"];
+const LANGS = ["bash", "zsh", "powershell", "python", "javascript", "ruby", "go"];
 
 const MODES = [
   { id: "simplify",   label: "Simplify",    desc: "Shorter, cleaner, less redundancy" },

@@ -7,7 +7,7 @@ import SecurityBadge from "../components/SecurityBadge";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "powershell", "python", "javascript", "ruby", "go"];
+const LANGS = ["bash", "zsh", "powershell", "python", "javascript", "ruby", "go"];
 
 export default function GenerateTab({ isActive = false }) {
   const [prompt, setPrompt]         = useState("");

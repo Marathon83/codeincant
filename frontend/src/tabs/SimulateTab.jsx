@@ -7,7 +7,7 @@ import SecurityBadge from "../components/SecurityBadge";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "powershell", "python", "javascript", "ruby", "go", "sql"];
+const LANGS = ["bash", "zsh", "powershell", "python", "javascript", "ruby", "go", "sql"];
 
 export default function SimulateTab({ isActive = false }) {
   const [code, setCode]           = useState("");

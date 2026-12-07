@@ -52,7 +52,11 @@ echo "=== [6/8] Pre-pull sandbox Docker images ==="
 grep -vE '^\s*(#|$)' "${APP_DIR}/deploy/sandbox-images.txt" | while read -r image; do
     docker pull "$image"
 done
-echo "Images pulled."
+for df in "${APP_DIR}/deploy/sandbox/"*.Dockerfile; do
+    [ -e "$df" ] || continue
+    docker build -q -t "codeincant-$(basename "$df" .Dockerfile):latest" -f "$df" "${APP_DIR}/deploy/sandbox"
+done
+echo "Images ready."
 
 echo "=== [7/8] Open firewall ports (Oracle Cloud Ubuntu blocks 80/443 by default) ==="
 # Oracle Cloud's Ubuntu images ship with iptables rules that block all ports

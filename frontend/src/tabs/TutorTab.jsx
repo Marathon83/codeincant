@@ -5,7 +5,7 @@ import CodeBlock from "../components/CodeBlock";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "powershell", "python", "javascript", "ruby", "go", "sql"];
+const LANGS = ["bash", "zsh", "powershell", "python", "javascript", "ruby", "go", "sql"];
 
 const CONCEPTS_COLOR = {
   "variable":        "var(--green)",

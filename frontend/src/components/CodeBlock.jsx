@@ -7,7 +7,7 @@ const PASTE_RUNNERS = {
 };
 
 const MONACO_LANG = {
-  bash: "shell", shell: "shell", powershell: "powershell",
+  bash: "shell", shell: "shell", zsh: "shell", powershell: "powershell",
   python: "python", javascript: "javascript", ruby: "ruby",
   go: "go", rust: "rust", sql: "sql",
 };

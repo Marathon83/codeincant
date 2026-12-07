@@ -269,6 +269,7 @@ class WorkflowReq(BaseModel):
 # ── Sandbox config ─────────────────────────────────────────────────────────────
 SANDBOX_IMAGES = {
     "bash":       "bash:5",
+    "zsh":        "codeincant-zsh:latest",   # built from deploy/sandbox/zsh.Dockerfile
     "shell":      "alpine:latest",
     "python":     "python:3.12-alpine",
     "javascript": "node:20-alpine",
@@ -277,6 +278,7 @@ SANDBOX_IMAGES = {
 
 SANDBOX_ENTRYPOINTS = {
     "bash":       ["bash", "-c"],
+    "zsh":        ["zsh", "-c"],
     "shell":      ["sh", "-c"],
     "python":     ["python3", "-c"],
     "javascript": ["node", "-e"],

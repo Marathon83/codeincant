@@ -4,7 +4,7 @@ import { useTabCtx } from "../context/TabContext";
 import CodeBlock from "../components/CodeBlock";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "python", "javascript", "ruby"];
+const LANGS = ["bash", "zsh", "python", "javascript", "ruby"];
 const MAX_HISTORY = 5;
 
 const EXAMPLES = {
@@ -19,6 +19,22 @@ ls /tmp 2>/dev/null || echo "(empty)"
 echo ""
 echo "=== Math ==="
 echo $((6 * 7))`,
+
+  zsh: `echo "zsh $ZSH_VERSION"
+echo "Date: $(date)"
+echo
+
+# arrays are 1-indexed in zsh
+fruits=(apple banana cherry)
+echo "First fruit: $fruits[1]"
+echo "Count: \${#fruits}"
+
+# parameter expansion flags
+name="codeincant"
+echo "Upper: \${(U)name}"
+
+# glob qualifiers: regular files in /etc, first 3
+print -l /etc/*(.N[1,3])`,
 
   python: `import sys, platform, math
 

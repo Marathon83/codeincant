@@ -6,7 +6,7 @@ import CodeBlock from "../components/CodeBlock";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "powershell", "python", "javascript", "ruby", "go", "sql", "shell"];
+const LANGS = ["bash", "zsh", "powershell", "python", "javascript", "ruby", "go", "sql", "shell"];
 
 export default function AnalyzeTab({ isActive = false }) {
   const [code, setCode]           = useState("");

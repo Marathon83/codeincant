@@ -35,7 +35,7 @@ export default function AboutModal({ onClose }) {
 
           <div className="about-install-step">
             <span className="about-step-label">5. (Optional) Sandbox Docker images</span>
-            <pre className="about-code">{`docker pull alpine:latest\ndocker pull python:3.12-alpine\ndocker pull node:20-alpine\ndocker pull ruby:3-alpine`}</pre>
+            <pre className="about-code">{`docker pull alpine:latest\ndocker pull python:3.12-alpine\ndocker pull node:20-alpine\ndocker pull ruby:3-alpine\ndocker build -t codeincant-zsh -f deploy/sandbox/zsh.Dockerfile deploy/sandbox`}</pre>
             <span style={{ fontSize: 11, color: "var(--text-dim)" }}>Pre-pulling these speeds up first Sandbox run. Docker must be running.</span>
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function AboutModal({ onClose }) {
 
             <div className="about-tab">
               <span className="about-tab-name">Sandbox</span>
-              <span>Execute code live in an isolated Docker container. Runtimes: bash, Python, Node, Ruby. Stdin input, live streaming output, last 5 runs with restore. No network, 128 MB RAM cap, dangerous commands blocked.</span>
+              <span>Execute code live in an isolated Docker container. Runtimes: bash, zsh, Python, Node, Ruby. Stdin input, live streaming output, last 5 runs with restore. No network, 128 MB RAM cap, dangerous commands blocked.</span>
             </div>
 
             <div className="about-tab">

@@ -23,7 +23,7 @@ AI-powered script generation, debugging, analysis, and sandboxed execution — b
 | **Workflow** | Describe a multi-step task in plain English; get individual + combined scripts |
 
 ### Sandbox highlights
-- Supports **bash, Python, JavaScript (Node), Ruby**
+- Supports **bash, zsh, Python, JavaScript (Node), Ruby**
 - **Stdin input** — pass text to your script's standard input
 - **Ctrl+Enter** shortcut to run
 - **Run history** — last 5 runs with expandable output and one-click restore
@@ -33,7 +33,7 @@ AI-powered script generation, debugging, analysis, and sandboxed execution — b
 
 - **Backend** — Python, FastAPI, Anthropic Claude (`claude-sonnet-4-6`)
 - **Frontend** — React, Vite, Monaco Editor
-- **Sandbox** — Docker (persistent Alpine/Python/Node/Ruby containers)
+- **Sandbox** — Docker (throwaway bash/zsh/Alpine/Python/Node/Ruby containers per run)
 
 ## Getting started
 
@@ -108,6 +108,7 @@ docker pull alpine:latest
 docker pull python:3.12-alpine
 docker pull node:20-alpine
 docker pull ruby:3-alpine
+docker build -t codeincant-zsh -f deploy/sandbox/zsh.Dockerfile deploy/sandbox
 ```
 
 ---

@@ -7,7 +7,7 @@ import SecurityBadge from "../components/SecurityBadge";
 import SendTo from "../components/SendTo";
 import useVoice from "../hooks/useVoice";
 
-const LANGS = ["bash", "python", "javascript", "powershell", "ruby", "go", "sql", "shell"];
+const LANGS = ["bash", "zsh", "python", "javascript", "powershell", "ruby", "go", "sql", "shell"];
 
 const SEV = {
   critical: { color: "#ff4444", bg: "rgba(255,68,68,0.12)", label: "✕ critical" },

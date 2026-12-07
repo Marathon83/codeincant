@@ -18,7 +18,7 @@ const config: CapacitorConfig = {
 
   android: {
     backgroundColor: "#0a0a0a",
-    allowMixedContent: true,  // needed for http:// API calls on Android
+    allowMixedContent: false, // production API is HTTPS; dev uses the cleartext allowlist in network_security_config.xml
     captureInput: true,
   },
 

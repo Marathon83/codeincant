@@ -1,7 +1,8 @@
-fastapi
-uvicorn[standard]
-anthropic
-python-dotenv
-json-repair
-pydantic
-httpx[socks]
+# Pinned to the versions this code was last tested with. Bump deliberately.
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+anthropic==2.17.0
+python-dotenv==1.2.4
+json-repair==0.64.10
+pydantic==2.14.4
+httpx[socks]==0.29.0

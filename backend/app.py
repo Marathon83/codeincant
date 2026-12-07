@@ -11,6 +11,10 @@ import asyncio
 import subprocess
 import re
 import time
+import uuid
+import codecs
+import hashlib
+import ipaddress
 import logging
 from logging.handlers import RotatingFileHandler
 from collections import defaultdict
@@ -59,7 +63,12 @@ class _RateLimiter:
 
     async def is_allowed(self, key: str) -> bool:
         async with self._lock:
-            now      = time.time()
+            now = time.time()
+            # Evict stale keys so a flood of distinct IPs can't grow memory forever.
+            if len(self._store) > 10_000:
+                stale = [k for k, ts in self._store.items() if not ts or now - ts[-1] >= self.period]
+                for k in stale:
+                    del self._store[k]
             filtered = [t for t in self._store.get(key, []) if now - t < self.period]
             if len(filtered) >= self.calls:
                 self._store[key] = filtered
@@ -83,20 +92,55 @@ async def _require_key(x_api_key: str = Header(default=None)) -> str:
 def _client(api_key: str) -> anthropic.AsyncAnthropic:
     return anthropic.AsyncAnthropic(api_key=api_key)
 
+# The sandbox never calls Anthropic, so a key that merely starts with "sk-ant-"
+# would let anyone run code. Verify the key once with a free models.list call and
+# cache the result (by hash, never the raw key) for 10 minutes.
+_KEY_TTL = 600
+_valid_keys: dict[str, float] = {}
+
+async def _require_valid_key(api_key: str = Depends(_require_key)) -> str:
+    digest = hashlib.sha256(api_key.encode()).hexdigest()
+    now = time.time()
+    if _valid_keys.get(digest, 0) > now:
+        return api_key
+    try:
+        await _client(api_key).models.list(limit=1)
+    except anthropic.AuthenticationError:
+        raise HTTPException(status_code=401, detail="Invalid API key. Check your key in ⚙ Settings.")
+    except anthropic.PermissionDeniedError:
+        raise HTTPException(status_code=401, detail="This API key is not permitted. Check your key in ⚙ Settings.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not verify API key right now. Try again shortly.")
+    if len(_valid_keys) > 10_000:
+        for k in [k for k, exp in _valid_keys.items() if exp <= now]:
+            del _valid_keys[k]
+    _valid_keys[digest] = now + _KEY_TTL
+    return api_key
+
+# ── Client IP ──────────────────────────────────────────────────────────────────
+# Only trust the proxy's X-Real-IP header when the connection comes from the
+# local nginx. A client-supplied X-Forwarded-For is never trusted, otherwise
+# anyone can rotate fake IPs and bypass every rate limit.
+def _client_ip(request: Request) -> str:
+    peer = request.client.host if request.client else ""
+    try:
+        from_proxy = ipaddress.ip_address(peer).is_loopback
+    except ValueError:
+        from_proxy = False
+    if from_proxy:
+        real = request.headers.get("X-Real-IP", "").strip()
+        if real:
+            return real
+    return peer or "?"
+
 # ── Request logging middleware ─────────────────────────────────────────────────
 @app.middleware("http")
 async def _log_requests(request: Request, call_next):
     start    = time.perf_counter()
     response = await call_next(request)
     ms = int((time.perf_counter() - start) * 1000)
-    ip = (request.headers.get("X-Forwarded-For", "") or
-          (request.client.host if request.client else "?")).split(",")[0].strip()
-    logger.info("%s %s %s %d %dms", ip, request.method, request.url.path, response.status_code, ms)
+    logger.info("%s %s %s %d %dms", _client_ip(request), request.method, request.url.path, response.status_code, ms)
     return response
-
-def _client_ip(request: Request) -> str:
-    return (request.headers.get("X-Forwarded-For", "") or
-            (request.client.host if request.client else "?")).split(",")[0].strip()
 
 async def _check_ai_rate(request: Request):
     if not await _ai_limiter.is_allowed(_client_ip(request)):
@@ -224,7 +268,7 @@ class WorkflowReq(BaseModel):
 
 # ── Sandbox config ─────────────────────────────────────────────────────────────
 SANDBOX_IMAGES = {
-    "bash":       "alpine:latest",
+    "bash":       "bash:5",
     "shell":      "alpine:latest",
     "python":     "python:3.12-alpine",
     "javascript": "node:20-alpine",
@@ -232,47 +276,60 @@ SANDBOX_IMAGES = {
 }
 
 SANDBOX_ENTRYPOINTS = {
-    "bash":       ["sh", "-c"],
+    "bash":       ["bash", "-c"],
     "shell":      ["sh", "-c"],
     "python":     ["python3", "-c"],
     "javascript": ["node", "-e"],
     "ruby":       ["ruby", "-e"],
 }
 
-def _container_name(lang: str) -> str:
-    return f"sfai-sandbox-{lang}"
+SANDBOX_MAX_OUTPUT = 256 * 1024          # bytes of stdout+stderr before the run is killed
+SANDBOX_MAX_CODE   = 64 * 1024           # bytes of submitted code
+SANDBOX_MAX_STDIN  = 64 * 1024
+_sandbox_slots     = asyncio.Semaphore(4)  # concurrent runs across all users
+_bg_tasks: set     = set()
 
-def _ensure_container(lang: str) -> str:
-    name  = _container_name(lang)
-    check = subprocess.run(
-        ["docker", "inspect", "-f", "{{.State.Running}}", name],
-        capture_output=True, text=True,
-    )
-    if check.returncode == 0 and check.stdout.strip() == "true":
-        return name
-    subprocess.run(["docker", "rm", "-f", name], capture_output=True)
-    image = SANDBOX_IMAGES[lang]
-    subprocess.run([
-        "docker", "run", "-d",
+def _sandbox_cmd(lang: str, name: str, code: str) -> list[str]:
+    """One throwaway container per run: nothing is shared between users and
+    nothing survives the run. Unprivileged user, read-only root, no network,
+    no capabilities, hard CPU / memory / process caps."""
+    entry, *args = SANDBOX_ENTRYPOINTS[lang]
+    return [
+        "docker", "run", "--rm", "-i",
         "--name", name,
         "--network", "none",
-        "--memory", "128m",
-        "--security-opt", "no-new-privileges",
+        "--memory", "128m", "--memory-swap", "128m",
+        "--cpus", "0.5",
+        "--pids-limit", "64",
+        "--read-only",
         "--tmpfs", "/tmp:size=16m,mode=1777",
-        image,
-        "sleep", "infinity",
-    ], capture_output=True, check=True)
-    return name
+        "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges",
+        "--user", "65534:65534",
+        "--env", "HOME=/tmp",
+        "--workdir", "/tmp",
+        "--entrypoint", entry,
+        SANDBOX_IMAGES[lang],
+        *args, code,
+    ]
 
-def _start_all_containers():
+async def _docker_kill(name: str):
+    proc = await asyncio.create_subprocess_exec(
+        "docker", "rm", "-f", name,
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+    )
+    await proc.wait()
+
+def _remove_legacy_containers():
+    # Older versions kept one long-lived, shared container per language.
+    # Remove them on startup so anything planted in them dies with them.
     for lang in SANDBOX_IMAGES:
-        try:
-            _ensure_container(lang)
-            logger.info("sandbox container ready: %s", lang)
-        except Exception as e:
-            logger.warning("sandbox container failed to start (%s): %s", lang, e)
+        subprocess.run(["docker", "rm", "-f", f"sfai-sandbox-{lang}"], capture_output=True)
 
-_start_all_containers()
+try:
+    _remove_legacy_containers()
+except Exception as e:
+    logger.warning("could not clean up legacy sandbox containers: %s", e)
 
 BLOCK_PATTERNS = [
     (r":\(\)\s*\{.*:\s*\|.*:.*&",          "Fork bomb detected"),
@@ -526,7 +583,7 @@ risk_level must be exactly: low, medium, or high.
 Be thorough — cover every meaningful operation."""
     user_content = f"Code:\n```{req.language}\n{req.code or req.prompt}\n```"
     fallback = {"summary": "", "steps": [], "risk_level": "low", "side_effects": [], "warnings": []}
-    return sse_response(_sse_stream(_client(api_key), system, user_content, fallback, max_tokens=1024))
+    return sse_response(_sse_stream(_client(api_key), system, user_content, fallback, max_tokens=2048))
 
 
 @app.post("/cheatsheet/stream")
@@ -546,7 +603,7 @@ Return ONLY valid JSON with no markdown or backticks:
     params_str = json.dumps(req.params) if req.params else "default usage"
     user_text = f"Category: {req.category}\nCommand/Tool: {req.command}\nParameters: {params_str}"
     fallback = {"command_string": "", "explanation": "", "examples": [], "warnings": []}
-    return sse_response(_sse_stream(_client(api_key), system, user_text, fallback, max_tokens=1024))
+    return sse_response(_sse_stream(_client(api_key), system, user_text, fallback, max_tokens=2048))
 
 
 @app.post("/tutor/stream")
@@ -588,7 +645,7 @@ Group consecutive lines that work together into a single annotated_lines entry. 
 
 
 @app.post("/sandbox/stream")
-async def sandbox_stream(request: Request, req: SandboxReq, api_key: str = Depends(_require_key)):
+async def sandbox_stream(request: Request, req: SandboxReq, api_key: str = Depends(_require_valid_key)):
     ip = _client_ip(request)
     if not await _sandbox_limiter.is_allowed(ip):
         async def _limited():
@@ -600,6 +657,9 @@ async def sandbox_stream(request: Request, req: SandboxReq, api_key: str = Depen
         if lang not in SANDBOX_IMAGES:
             yield f"data: {json.dumps({'error': f'Language {lang!r} not supported'})}\n\n"
             return
+        if len(req.code.encode()) > SANDBOX_MAX_CODE or len(req.stdin.encode()) > SANDBOX_MAX_STDIN:
+            yield f"data: {json.dumps({'error': 'Code or stdin too large for the sandbox (64 KB max each).'})}\n\n"
+            return
 
         status, detail = scan_code(req.code)
         if status == "blocked":
@@ -610,59 +670,115 @@ async def sandbox_stream(request: Request, req: SandboxReq, api_key: str = Depen
         if warnings:
             yield f"data: {json.dumps({'warnings': warnings})}\n\n"
 
-        timeout    = max(3, min(req.timeout, 30))
-        entrypoint = SANDBOX_ENTRYPOINTS[lang]
-
         try:
-            container = await asyncio.to_thread(_ensure_container, lang)
-        except Exception as e:
-            yield f"data: {json.dumps({'error': f'Could not start container: {e}'})}\n\n"
+            await asyncio.wait_for(_sandbox_slots.acquire(), timeout=30)
+        except asyncio.TimeoutError:
+            yield f"data: {json.dumps({'error': 'Sandbox is busy. Try again in a moment.'})}\n\n"
             return
 
-        exec_cmd = ["docker", "exec", "-i", container, *entrypoint, req.code]
+        timeout  = max(3, min(req.timeout, 30))
+        name     = f"sfai-run-{uuid.uuid4().hex[:16]}"
+        proc     = None
+        cleaned  = False
+        pumps    = []
+        killed   = False
+        kill_why = ""
+        stderr_buf = bytearray()
         start    = time.time()
 
         try:
             proc = await asyncio.create_subprocess_exec(
-                *exec_cmd,
+                *_sandbox_cmd(lang, name, req.code),
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
+            try:
+                if req.stdin:
+                    proc.stdin.write(req.stdin.encode())
+                    await proc.stdin.drain()
+                proc.stdin.close()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
-            if req.stdin:
-                proc.stdin.write(req.stdin.encode())
-            proc.stdin.close()
+            # Read stdout and stderr together so a chatty stderr can't deadlock the run.
+            queue: asyncio.Queue = asyncio.Queue()
 
-            kill_fired = False
+            async def _pump(stream, tag):
+                while True:
+                    chunk = await stream.read(4096)
+                    if not chunk:
+                        break
+                    await queue.put((tag, chunk))
+                await queue.put((tag, None))
 
-            async def _kill_after(secs):
-                nonlocal kill_fired
-                await asyncio.sleep(secs)
-                if proc.returncode is None:
-                    proc.kill()
-                    kill_fired = True
+            pumps = [asyncio.create_task(_pump(proc.stdout, "out")),
+                     asyncio.create_task(_pump(proc.stderr, "err"))]
 
-            kill_task = asyncio.create_task(_kill_after(timeout))
+            decoder  = codecs.getincrementaldecoder("utf-8")(errors="replace")
+            loop     = asyncio.get_running_loop()
+            deadline = loop.time() + timeout
+            total    = 0
+            open_streams = 2
 
-            async for line in proc.stdout:
-                yield f"data: {json.dumps({'stdout_chunk': line.decode(errors='replace')})}\n\n"
+            while open_streams:
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    killed, kill_why = True, f"exceeded {timeout}s timeout"
+                    break
+                try:
+                    tag, chunk = await asyncio.wait_for(queue.get(), remaining)
+                except asyncio.TimeoutError:
+                    killed, kill_why = True, f"exceeded {timeout}s timeout"
+                    break
+                if chunk is None:
+                    open_streams -= 1
+                    continue
+                total += len(chunk)
+                if total > SANDBOX_MAX_OUTPUT:
+                    killed, kill_why = True, f"output exceeded {SANDBOX_MAX_OUTPUT // 1024} KB"
+                    break
+                if tag == "out":
+                    text = decoder.decode(chunk)
+                    if text:
+                        yield f"data: {json.dumps({'stdout_chunk': text})}\n\n"
+                else:
+                    stderr_buf += chunk
 
-            kill_task.cancel()
-            await asyncio.gather(kill_task, return_exceptions=True)
-            stderr_bytes = await proc.stderr.read()
-            await proc.wait()
-            killed    = kill_fired
+            tail = decoder.decode(b"", final=True)
+            if tail:
+                yield f"data: {json.dumps({'stdout_chunk': tail})}\n\n"
+
+            if killed:
+                # Killing the docker CLI does not stop the container; remove it explicitly.
+                await _docker_kill(name)
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=10)
+            except asyncio.TimeoutError:
+                proc.kill()
+                await proc.wait()
+            cleaned = True
+
             exit_code = proc.returncode if proc.returncode is not None else -1
-            stderr    = (
-                f"[sandbox] Process killed — exceeded {timeout}s timeout"
-                if killed else
-                stderr_bytes.decode(errors="replace")
-            )
+            stderr = (f"[sandbox] Process killed — {kill_why}" if killed
+                      else stderr_buf.decode(errors="replace"))
 
         except Exception as e:
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            logger.warning("sandbox error: %s", e)
+            yield f"data: {json.dumps({'error': 'Sandbox failed to run the code.'})}\n\n"
             return
+        finally:
+            for t in pumps:
+                t.cancel()
+            if not cleaned:
+                # Client disconnected or something failed mid-run: make sure the
+                # container dies. Fire-and-forget, since awaiting here may be cancelled.
+                if proc is not None and proc.returncode is None:
+                    proc.kill()
+                task = asyncio.ensure_future(_docker_kill(name))
+                _bg_tasks.add(task)
+                task.add_done_callback(_bg_tasks.discard)
+            _sandbox_slots.release()
 
         duration_ms = int((time.time() - start) * 1000)
         logger.info("sandbox run: ip=%s lang=%s exit=%d duration=%dms", ip, lang, exit_code, duration_ms)
